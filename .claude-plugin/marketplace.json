@@ -1,0 +1,14 @@
+{
+  "name": "precheck",
+  "owner": {
+    "name": "Precheck contributors"
+  },
+  "description": "Precheck: pre-commit code review by four AI agents for Claude Code",
+  "plugins": [
+    {
+      "name": "precheck",
+      "source": "./plugins/precheck",
+      "description": "Pre-commit review of uncommitted changes by four agents with one advisory report"
+    }
+  ]
+}
