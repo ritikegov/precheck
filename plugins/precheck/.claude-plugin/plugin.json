@@ -1,7 +1,7 @@
 {
   "name": "precheck",
   "version": "1.0.0",
-  "description": "Pre-commit review of uncommitted changes by four agents (Knowledge, Architect, Senior QA, Security) with one advisory report. Any language; unit tests for Java, Node, Python and Go. Install once; works in any git repo.",
+  "description": "Pre-commit review of uncommitted changes, GitHub pull requests or commits by four agents (Knowledge, Architect, Senior QA, Security) with one advisory report. Any language; unit tests for Java, Node, Python and Go. Install once; works in any git repo.",
   "author": {
     "name": "Precheck contributors"
   },

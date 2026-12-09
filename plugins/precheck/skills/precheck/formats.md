@@ -4,13 +4,32 @@ Every Precheck agent follows this file. The orchestrator saves each agent's JSON
 `<run_dir>/<agent>.json` and `scripts/render_report.py` builds the report from it, so the JSON must
 be valid and use these field names.
 
+## What is being reviewed (targets)
+`<run_dir>/meta.json` lists the run's `targets`. A run reviews either the repo's uncommitted
+changes (one target, id `local`, code in `ROOT`), or one or more pull requests and commits
+(`mode: "targets"`). In that case each target:
+- has its own **code folder**, the target's `root`: a temporary checkout of that PR or commit. Read
+  (and, for QA, test) that target's code **only there**; `ROOT` is the user's working folder and may
+  hold different code;
+- has its own diff in `<run_dir>/targets/<id>/diff.patch` (`<run_dir>/diff.patch` holds all of them,
+  each block headed `# ===== precheck target <id> ...`), and `changed-files.txt` lines start with
+  the target id;
+- is reviewed separately: a problem in PR #12 is reported for `pr-12`, even if PR #15 has the same one.
+Put `"target": "<id>"` on every finding (and every QA test). File paths stay relative to the repo
+root, which is the same inside every target folder.
+
 ## Scope
 - Review **only the change**: the lines in `<run_dir>/diff.patch` and the code they directly touch.
   Read surrounding code to understand it, but report only problems the change introduces or makes
   worse. A pre-existing problem is reported only if the change makes it reachable or worse, and its
   title says "existing".
 - Never edit, stage, stash, commit or reset anything. Only the QA agent may create files, and only
-  its own `Precheck_*` / `precheck.*` test files.
+  its own `Precheck_*` / `precheck.*` / `test_precheck_*` / `precheck_*_test` test files.
+- **One bug, one finding.** Report each underlying problem once, at the line where it is caused, even
+  if it has several effects (put the other effects in `what`). Security problems (injection,
+  tenant isolation, secrets, PII, permissions) belong to the Security agent: the Architect reports
+  them only if Security could not see them (for example a broken caller contract that also leaks
+  data). The orchestrator merges what still overlaps, so don't worry about the other agents beyond that.
 
 ## Severity (rate by impact in production, after the deployment check)
 | Level | Use when |
@@ -61,7 +80,8 @@ Plain words for someone who has not seen the code. The title says the effect, no
   "why": "The cause, in everyday words.",
   "example": "A concrete case: input values and the wrong result.",
   "fix": "One or two sentences.",
-  "dev": "Technical detail: method, error code, exact condition."
+  "dev": "Technical detail: method, error code, exact condition.",
+  "target": "local"
 }
 ```
 `module` is one of: Correctness, Architecture, Coding standards, Performance, Scalability, SQL,
@@ -88,15 +108,19 @@ Knowledge:
 Architect:
 ```json
 { "agent": "architect", "verdict": "Approve | Approve with comments | Changes required",
+  "verdicts": {"pr-12": "Changes required", "commit-3f2a91c": "Approve"},
   "findings": [ ... ], "checked": [ ... ], "not_checked": [ ... ] }
 ```
-Every "Changes required" must point at a finding that cites a rule or a broken caller.
+Every "Changes required" must point at a finding that cites a rule or a broken caller. `verdicts`
+(one per target) is needed only when the run has several targets; `verdict` is then the worst of them.
+Your verdict can make the result stricter, never more lenient: any Critical or High finding from
+any agent makes the run "Not ready".
 
 QA:
 ```json
 { "agent": "qa",
   "stack": [{"module": "services/orders", "build": "maven", "junit": "5", "java": "17"}],
-  "tests": [{"name": "Precheck_OrderServiceTest.shouldRejectMissingAddress", "checks": "plain words",
+  "tests": [{"name": "Precheck_OrderServiceTest.shouldRejectMissingAddress", "checks": "plain words", "target": "local",
              "result": "passed | failed | not run", "message": "failure or reason not run",
              "diagnosis": "likely code bug | likely test issue | "}],
   "regression": {"recommended": true, "reason": "touches a shared library", "ran": false, "result": ""},

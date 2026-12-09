@@ -3,7 +3,7 @@
 Precheck is a Claude Code plugin that answers one question before you commit: **is this change ready?**
 
 Type `/precheck` (or just say "precheck my changes") in any git repo. Four agents review your
-uncommitted code and you get one advisory report:
+uncommitted code (or the GitHub pull requests and commits you name) and you get one advisory report:
 
 | Agent | What it does |
 |---|---|
@@ -14,6 +14,14 @@ uncommitted code and you get one advisory report:
 
 The verdict is **Ready**, **Ready with comments** or **Not ready**. It is advisory: the developer and
 code owner make the final decision.
+
+- **Not ready**: any Critical or High finding, from any agent, or a test that fails because of a
+  code bug. The Architect's approval cannot override another agent's blocking finding.
+- **Ready with comments**: Medium findings, or the Architect approved with comments.
+- **Ready**: nothing above Low.
+
+The same bug found by several agents is shown once, with the highest severity and every agent
+that found it ("Found by Security, Architect").
 
 ## Install (once, for all your repos)
 
@@ -33,7 +41,27 @@ Nothing is added to any repo. To try it without installing: `claude --plugin-dir
 /precheck --regression          # QA also runs the module's existing unit tests
 /precheck --only security       # just one agent (architect | qa | security)
 /precheck --keep-tests          # keep the generated Precheck_* tests in the repo
+
+/precheck --pr https://github.com/acme/shop/pull/12            # review a pull request
+/precheck --pr #12,#15                                          # several PRs of this repo's GitHub remote
+/precheck --commit 3f2a91c,9be04d1                              # one or more commits
+/precheck --pr #12 --commit 3f2a91c                             # mix them: one run, one report
+/precheck https://github.com/acme/shop/pull/12                  # a bare PR URL or commit id works too
 ```
+**Pull requests and commits.** With `--pr` or `--commit` the uncommitted changes are not reviewed.
+All the PRs and commits you list are reviewed in **one run with one report**; each gets its own
+verdict, and the report's verdict is the worst of them.
+- A PR is compared from where it left its base branch to its latest commit (what GitHub shows as the
+  PR's changes). A commit is compared with its parent (a merge commit with its first parent).
+- Each one is checked out into a temporary folder under `~/.precheck/tmp/`, so agents read and QA
+  tests that exact code; your working folder, branch and uncommitted work are never touched. The
+  folders are deleted at the end of the run. Installed `node_modules` / `.venv` folders are linked
+  in from your repo so tests can run.
+- PRs: github.com only for now. GitHub Enterprise (`github.<company>.com`), SSH host aliases in the
+  remote URL (`git@github-work:org/repo`), GitLab and Bitbucket are not supported yet; review their
+  changes with `--commit` instead. Run Precheck inside a clone of the PR's repo (any remote pointing at it
+  works, including `upstream`). It uses `gh` when installed and logged in (needed for private repos'
+  PR details), otherwise GitHub's public API; the code itself is fetched with `git`.
 `/precheck:precheck` is the same command with the plugin name in front; use it if another plugin
 also has a `/precheck`.
 Plain prompts work too: "precheck my changes", "run precheck", "is this ready to commit?".
@@ -61,6 +89,14 @@ Nothing, except QA's test files (`Precheck_*Test.java`, `precheck.*.test.ts`, `t
 `precheck_*_test.go`), which are deleted at the
 end of the run unless you pass `--keep-tests`. It never edits, stages or commits your code.
 
+If a run is stopped halfway (you press Esc, close the terminal, a crash), the next run in the same
+repo first removes the test files and temporary folders that run left behind, and says so. Test
+files you kept on purpose with `--keep-tests` are left alone. Don't run two Precheck runs in the
+same repo at the same time.
+
+For PRs and commits the test files are written in the temporary folder, never in your repo; with
+`--keep-tests` they are copied to `~/.precheck/kept-tests/`.
+
 ## Supported
 
 - Java with Maven or Gradle (JUnit 4 or 5), including Java 8 modules: if a module needs an older
@@ -75,7 +111,8 @@ end of the run unless you pass `--keep-tests`. It never edits, stages or commits
 
 ## Requirements
 
-- `git`, `bash` (3.2 or later: the macOS default is fine), `python3` (3.8+).
+- `git` (2.17+ for worktrees), `bash` (3.2 or later: the macOS default is fine), `python3` (3.8+).
+- For pull requests: network access to GitHub; `gh` (logged in) for private repositories.
 - For tests: `mvn` / `./mvnw` / `./gradlew` for Java, `npx` with installed `node_modules` for Node,
   the project's Python environment with pytest for Python, `go` for Go.
 - Linux and macOS work as is. On Windows, run Claude Code from Git Bash or WSL.

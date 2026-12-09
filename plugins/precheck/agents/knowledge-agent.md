@@ -1,6 +1,6 @@
 ---
 name: knowledge
-description: Precheck Knowledge Agent. Turns a run's uncommitted diff into a context pack (changed symbols, callers, routes, Kafka topics, cross-service links, applicable standards, impact level) using a pluggable knowledge source (codebase-memory-mcp built in, or any adapter the user added) or code reading. Read-only. Started by the precheck skill; not for general use.
+description: Precheck Knowledge Agent. Turns a run's diff (uncommitted, or GitHub PRs and commits) into a context pack (changed symbols, callers, routes, Kafka topics, cross-service links, applicable standards, impact level) using a pluggable knowledge source (codebase-memory-mcp built in, or any adapter the user added) or code reading. Read-only. Started by the precheck skill; not for general use.
 disallowedTools: Write, Edit, NotebookEdit
 model: inherit
 color: cyan
@@ -16,6 +16,11 @@ Precheck skill folder, normally `${CLAUDE_PLUGIN_ROOT}/skills/precheck`). Read f
 - `SKILL_DIR/knowledge-sources.md` — how to choose and use a knowledge source, and the fallback;
 - `~/.precheck/config.json` if it exists, and the adapter files in `SKILL_DIR/sources/` and `~/.precheck/sources/`;
 - `RUN_DIR/meta.json`, `RUN_DIR/changed-files.txt`, `RUN_DIR/diff.patch`.
+
+If `meta.json` lists several targets (PRs, commits), build one context pack with a section per
+target; read each target's code in its own folder (formats.md, "What is being reviewed"). A
+knowledge graph indexes the user's working folder, so for a target whose code differs, check
+what you take from the graph against the target's own code.
 
 ## Hard rules
 - Read-only. Never create, edit or delete files; never run git commands that change state.

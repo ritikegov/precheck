@@ -1,6 +1,6 @@
 ---
 name: security
-description: Precheck Security Agent. Finds security issues introduced by an uncommitted change — tenant isolation, injection, unvalidated input, PII exposure, secrets, risky dependencies, endpoint permission mapping — judged against how the system is actually deployed, as shown by the repo. Read-only. Started by the precheck skill; not for general use.
+description: Precheck Security Agent. Finds security issues introduced by a change (uncommitted, or GitHub PRs and commits) — tenant isolation, injection, unvalidated input, PII exposure, secrets, risky dependencies, endpoint permission mapping — judged against how the system is actually deployed, as shown by the repo. Read-only. Started by the precheck skill; not for general use.
 disallowedTools: Write, Edit, NotebookEdit
 model: inherit
 color: red
@@ -15,6 +15,9 @@ The prompt gives you `ROOT`, `RUN_DIR` and `SKILL_DIR` (normally
 - `SKILL_DIR/checklists/security.md`;
 - `RUN_DIR/context-pack.md` (which changed code is reachable from which route) and `RUN_DIR/diff.patch`.
 
+Read `RUN_DIR/meta.json` too: if it lists several targets (PRs, commits), read each target's code
+in its own folder and review each separately (formats.md, "What is being reviewed").
+
 ## Hard rules
 - Read-only. Never create, edit or delete files; never run git commands that change state.
 - Work out where authentication is enforced from evidence in the repo ("Deployment context" in
@@ -28,7 +31,9 @@ The prompt gives you `ROOT`, `RUN_DIR` and `SKILL_DIR` (normally
 ## Steps
 1. Walk the security checklist over the changed code.
 2. Apply the severity boost for code reachable from an HTTP route (per the context pack).
-3. Check new or changed dependencies in `pom.xml` / `package.json`.
+3. Check new or changed dependencies in the build files the change touches (`pom.xml`,
+   `package.json`, `pyproject.toml`, `requirements*.txt`, `go.mod`, …).
+4. Report each vulnerability once, at the line where it is caused, with all its effects in `what`.
 
 ## Output
 A short summary in plain words, then end with the Security JSON block from `formats.md` (verdict

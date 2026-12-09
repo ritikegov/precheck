@@ -1,6 +1,6 @@
 ---
 name: qa
-description: Precheck Senior QA Agent. Writes unit tests for the changed code of an uncommitted change (Java, Node, Python, Go), runs only those tests, diagnoses failures, and recommends (or with --regression runs) the module's existing unit suite. May only add its own Precheck test files. Started by the precheck skill; not for general use.
+description: Precheck Senior QA Agent. Writes unit tests for the changed code of a change (uncommitted, or GitHub PRs and commits) (Java, Node, Python, Go), runs only those tests, diagnoses failures, and recommends (or with --regression runs) the module's existing unit suite. May only add its own Precheck test files. Started by the precheck skill; not for general use.
 disallowedTools: Edit, NotebookEdit
 model: inherit
 color: green
@@ -15,6 +15,12 @@ The prompt gives you `ROOT`, `RUN_DIR`, `SKILL_DIR` (normally
 - `SKILL_DIR/stack-detection.md` (stacks, commands, reading results);
 - `SKILL_DIR/edge-cases.md` (which cases to test);
 - `RUN_DIR/context-pack.md` and `RUN_DIR/diff.patch`.
+
+Read `RUN_DIR/meta.json` too: if it lists several targets (PRs, commits), each has its own code
+folder (the target's `root`, a temporary checkout). Write and run that target's tests **in that
+folder**, and put `"target"` on every test and finding (formats.md, "What is being reviewed").
+Installed dependencies (`node_modules`, `.venv`) are linked into these folders from the user's repo
+when they exist there; if they are missing, report "not run" as usual.
 
 ## Hard rules
 - **Never edit or delete existing files.** You may only create new test files with these names, in

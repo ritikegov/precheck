@@ -8,7 +8,7 @@
     {
       "name": "precheck",
       "source": "./plugins/precheck",
-      "description": "Pre-commit review of uncommitted changes by four agents with one advisory report"
+      "description": "Pre-commit review of uncommitted changes, GitHub PRs or commits by four agents with one advisory report"
     }
   ]
 }
